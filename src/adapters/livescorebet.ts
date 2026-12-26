@@ -31,10 +31,10 @@ export async function livescorebetAdapter(request: BetRequest): Promise<BetslipR
     await waitForCondition(() => document.querySelector(legSelector) == null, 'empty betslip');
   }
 
-  // Each row starts with "7" above "(3)", the runner number and its stall.
+  // Each row starts with "7" above "(3)", the runner number and its stall. The stall can be empty.
   const number = Array.from(document.querySelectorAll('main div, div')).find((element) => element.childElementCount === 0
     && element.textContent?.trim() === String(request.selectionNumber)
-    && /^\(\d+\)$/.test(element.nextElementSibling?.textContent?.trim() ?? '') && element.checkVisibility());
+    && /^(\(\d+\))?$/.test(element.nextElementSibling?.textContent?.trim() ?? '-') && element.checkVisibility());
   let row = number?.parentElement;
   while (row != null && byText(row, 'button', /^(\d+\/\d+|\d+\.\d+|SP)$/) == null) row = row.parentElement;
   const price = request.betType === 'PLACE' ? undefined : byText(row ?? null, 'button', /^(\d+\/\d+|\d+\.\d+)$/);
@@ -49,9 +49,17 @@ export async function livescorebetAdapter(request: BetRequest): Promise<BetslipR
   }
 
   click(livescorebetStake()?.parentElement);
-  if (request.stake > 0) {
-    await waitForCondition(() => byText(document.querySelector('#bet-slip'), 'button', 'Done') != null, 'stake keypad');
-    const pad = byText(document.querySelector('#bet-slip'), 'button', 'Done')?.parentElement ?? null;
+  await waitForCondition(() => byText(document.querySelector('#bet-slip'), 'button', 'Done') != null, 'stake keypad');
+  const pad = byText(document.querySelector('#bet-slip'), 'button', 'Done')?.parentElement ?? null;
+  const empty = () => !Number(livescorebetStake()?.textContent?.replace(/[£,]/g, ''));
+  if (request.stake === 0) {
+    // Remove the default stake with the keypad's backspace, its last key, and leave the keypad open.
+    for (let attempt = 0; attempt < 10 && !empty(); attempt++) {
+      click(pad?.firstElementChild?.lastElementChild);
+      await new Promise((resolve) => window.setTimeout(resolve, 60));
+    }
+    if (!empty()) throw new Error('Could not clear the default stake');
+  } else {
     // The first digit replaces the default stake.
     for (const key of String(request.stake)) {
       click(byText(pad, 'div', key));

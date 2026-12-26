@@ -2,6 +2,11 @@
 
 Betwatch shows these notes at [beta.betwatch.com/companion](https://beta.betwatch.com/companion#changelog). Keep each version to a `## version (date)` heading and one-line bullets of plain text.
 
+## 0.6.1 (2026-12-26)
+
+- Leaves the stake empty when Betwatch sends none. Topbet, Betfred South Africa, LiveScore Bet and Virgin Bet used to keep their own default stake.
+- Fixes runners not being found on some LiveScore Bet and Virgin Bet races.
+
 ## 0.6.0 (2026-12-26)
 
 - Fills slips on Betfair Exchange, at Back prices.

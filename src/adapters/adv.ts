@@ -47,12 +47,11 @@ export async function advAdapter(request: BetRequest): Promise<BetslipResult> {
   if (document.querySelector('#betting-slip-comp.mobile:not(.show)') != null) {
     click(document.querySelector('#mobile-header-slip-toggle'));
   }
+  // The slip starts with a default stake, such as R5.
+  stake.focus();
+  setInputValue(stake, request.stake === 0 ? '' : String(request.stake));
   if (request.stake === 0) await holdFocus(stake);
-  else {
-    stake.focus();
-    setInputValue(stake, String(request.stake));
-    stake.blur();
-  }
+  else stake.blur();
 
   return {
     // Some names end with a "#" marker.
