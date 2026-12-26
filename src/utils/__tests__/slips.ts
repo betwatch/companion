@@ -88,6 +88,49 @@ const apollotech = (buttons: string) => `<div class="bets__betslip"><span class=
   <div class="event__outcome-details"><span class="event__name">Fixed Place</span></div><span class="odd__default">1.75</span><div class="block--input-money"><input type="tel" value="$12.50"></div></div></div></div>
   <div class="bets__betslip"><span class="total-amount__amount">$12.50</span><div class="place-bet-controls__place-bet">${buttons}</div></div>`;
 
+const betfair = (bet: string, footer: string) => `<div class="event-header"><span class="venue-name">12:45 Southwell (GBR)</span><span class="market-name">2 To Be Placed</span></div>
+  <a class="navigation-link">12:10 R3 1200m Hcap</a><a class="navigation-link">12:45 R4 1400m Hcap</a>
+  <table><tr class="runner-line"><td><p class="saddle-cloth">3</p><h3 class="runner-name">Blue Skies Ahead</h3></td></tr></table>${bet}${footer}`;
+
+const picklebet = (stake: string, button: string) => `<div data-testid="header-single-1"><p>Southwell - R4</p></div><div data-testid="bet-row-1">
+  <div class="BetRow-module--name--1">3. Blue Skies Ahead (5)</div><div class="BetRow-module--market--1">Place</div></div>
+  <div data-testid="stake-strip-1-odds"><div title="1.75"><span>1.75</span></div></div>${stake}<div data-testid="total-stake">$12.50</div>${button}`;
+
+const ras = (stake: string, button: string) => `<div><div><div>R4 SOUTHWELL</div><div>#3 BLUE SKIES AHEAD</div><div></div></div><div>@ 1.75</div>
+  <div role="group" aria-label="Bet type"><span aria-pressed="false">Win</span><span aria-pressed="true">Place</span></div>${stake}</div>${button}`;
+
+/** Slips on sites that place the bet with one press. Two of them only sell Win here. */
+export const onePress: Record<string, { betType: 'WIN' | 'PLACE'; slip: string }> = {
+  adv: {
+    betType: 'PLACE',
+    slip: `<div class="line"><div class="event-name">Horse Racing: GB Southwell R4</div><span class="option">Place </span><span class="horse">3 <span>BLUE SKIES AHEAD #</span></span>
+      <div class="odds"><span>1.75</span></div><input id="single-input-0" value="12.50"></div><div class="slip-totals"><div class="line"><span class="type">Total stake</span><span class="value">R12.50</span></div></div>
+      <div data-testid="error-list"></div><div class="warning-list"></div><div data-testid="place-your-bets-button">Place your bets</div>`,
+  },
+  hollywoodbets: {
+    betType: 'PLACE',
+    slip: `<div data-testid="bet-name">Fixed Place (2) - (3) BLUE SKIES AHEAD</div><div data-testid="bet-odds">0.75</div><div data-testid="bet-info"><div class="event-name">SOUTHWELL RACE 4</div></div>
+      <input data-testid="input-stake" value="12.50"><input data-testid="input-payout" value="9.37"><button data-testid="submit-btn">Submit</button>`,
+  },
+  livescorebet: {
+    betType: 'WIN',
+    slip: `<nav><a>10:10</a><a>10:40</a><a>11:10</a><a>11:45</a></nav><div id="bet-slip"><div>11:45 Southwell</div><div data-uia="1"><div>3/4</div><div>3. Blue Skies Ahead</div><div>To win</div>
+      <div tabindex="0"><div>£12.50</div></div><input type="checkbox"></div><button><div><span>Place Bet</span>£12.50</div></button></div>`,
+  },
+  worldsportsbetting: {
+    betType: 'PLACE',
+    slip: `<div id="betslip-container"><div data-testid="single-tile-container"><div class="css-1-eventLabel">(3) Blue Skies Ahead</div><div class="css-1-priceText ">1.75</div>
+      <div class="css-1-market"><span>Place Only (2 Places)</span></div><div class="css-1-market">Race 4 - Southwell</div><input data-testid="stake-text-field" value="R12.50"></div>
+      <div>Bet Amount</div><div>R12,50</div><div data-testid="placebet-button">Bet Now</div></div>`,
+  },
+};
+
+/** Spreadex shows the total only on the button. No confirm screen is known. */
+export const spreadexSlip = `<div data-testid="pp-header-event">All</div><div data-testid="pp-header-event">10:10</div><div data-testid="pp-header-event">10:40</div><div data-testid="pp-header-event">11:10</div>
+  <div data-testid="pp-header-event">11:45</div><div data-testid="hr-selection-row"><div data-testid="no-sad">3</div><div data-testid="horse-name"><span>Blue Skies Ahead</span><span></span></div></div>
+  <sx-bet-slip-selection-details><label data-testid="selection-name">Blue Skies Ahead</label><span>3/4</span><p data-testid="selection-description">11:45 Southwell • Race Winner</p><input type="checkbox"></sx-bet-slip-selection-details>
+  <sx-bet-slip-stake-input><input value="12.50"></sx-bet-slip-stake-input><sx-place-bet-button><button>Place Bet £12.50 To Return £21.88</button></sx-place-bet-button>`;
+
 export const slips: Record<string, Slip> = {
   apollotech: {
     place: apollotech('<button class="btn buttonBet">Bet Now</button>'),
@@ -96,6 +139,12 @@ export const slips: Record<string, Slip> = {
   betcloud: {
     place: betcloud('<input data-cy="betCardStakeInput" value="12.50">', 'Place bet'),
     confirm: betcloud('<p class="css-1-forms-ReviewStakeText">Stake</p><p class="css-1-forms-ReviewStake">$12.50</p>', 'Confirm Bets'),
+  },
+  betfair: {
+    place: betfair('<section class="betslip__potential-bet--back"><span class="betslip__editable-bet__runner">Blue Skies Ahead</span><input class="betslip-price-ladder__input" value="1.75"><input class="betslip-size-input" value="12.50"></section>',
+      '<betslip-potentials-footer><span class="potentials-footer__liability--value">$12.50</span><button>Cancel all selections</button><button>Place bets</button></betslip-potentials-footer>'),
+    confirm: betfair('<section class="betslip-bet betslip-bet--back"><div class="betslip-bet__runner-name">Blue Skies Ahead</div><div class="betslip-bet__runner-detail">1.75</div><div class="betslip-bet__runner-detail">$12.50</div><div class="betslip-bet__runner-detail">$9.38</div></section>',
+      '<betslip-confirmation-footer><span class="confirmation-footer__liability--value">$12.50</span><button>Edit bets</button><button>Confirm bets</button></betslip-confirmation-footer>'),
   },
   betgold: {
     place: betgold('<input inputmode="decimal" value="$12.50">', '<button>Clear</button><button>Place Bet</button>'),
@@ -134,6 +183,10 @@ export const slips: Record<string, Slip> = {
     confirm: palmerbet(`<app-betslip-price-summary><div class="price-summary"><div><span class="label">Price</span><span class="value"><span>1.75</span></span></div>
       <div><span class="label">Stake</span><span class="value"><span>$12.50</span></span></div></div></app-betslip-price-summary>`, '<button class="action-primary">Submit</button>'),
   },
+  picklebet: {
+    place: picklebet('<input data-testid="stake-input-1" value="12.50">', '<button data-testid="footer-place">Place Bet</button>'),
+    confirm: picklebet('', '<button data-testid="footer-confirm">Confirm Bets</button>'),
+  },
   playup: {
     place: playup('', '<button>Clear</button><button>Bet Now</button>'),
     confirm: playup('disabled', '<button>Edit</button><button>Confirm</button>'),
@@ -141,6 +194,10 @@ export const slips: Record<string, Slip> = {
   pointsbet: {
     place: pointsbet('<input data-test="stakeInput" value="12.50">', '<button data-test="betSlipPlaceBetButton"><span>Place Bet</span></button>'),
     confirm: pointsbet('', '<button data-test="betSlipConfirmBetButton"><span>Confirm Bet</span></button>'),
+  },
+  ras: {
+    place: ras('<input name="betAmount" value="12.50">', '<button type="calltoaction">Submit $12.50 Bet</button>'),
+    confirm: ras('', '<button type="calltoaction">Confirm $12.50 Bet</button>'),
   },
   sportsbet: {
     place: sportsbet(`${sportsbetEdit}<input data-automation-id="betslip-stake" value="$12.50">`, sportsbetFooter('Place Bet')),

@@ -5,16 +5,9 @@ import { betaCandidateHostnames } from '../hosts';
 import { installMarker, markerId, markerReadyEvent, protocol } from '../marker';
 
 describe('host registry', () => {
-  it('tracks active beta candidates without granting them permission before certification', () => {
+  it('has an adapter for every listed host', () => {
     expect(new Set(betaCandidateHostnames).size).toBe(betaCandidateHostnames.length);
-    expect(betaCandidateHostnames.filter((host) => !adapterForHostname(host)).sort()).toEqual([
-      'bet365.com.au', 'betaroo.com.au', 'betpinnacle.com.au', 'boombet.com.au', 'commanderbet.com.au',
-      'dabble.com.au', 'dependabet.com.au', 'picklebet.com', 'tab.co.nz', 'xbet.net.au',
-    ]);
-    expect(betaCandidateHostnames).toContain('dabble.com.au');
-    expect(betaCandidateHostnames).toContain('hotbet.com.au');
-    expect(betaCandidateHostnames).toContain('palmerbet.com');
-    expect(betaCandidateHostnames).toContain('tab.co.nz');
+    expect(betaCandidateHostnames.filter((host) => !adapterForHostname(host))).toEqual([]);
   });
 
   it('derives supported HTTPS patterns from registered adapters only', () => {

@@ -31,7 +31,7 @@ const icons: Readonly<Record<OverlayState | 'close' | 'trendUp' | 'trendDown' | 
   flag: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5,12V4l9.119,2.8059c1.176.3618,1.176,2.0265,0,2.3883l-9.119,2.8058Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><line x1="5" y1="3" x2="5" y2="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>',
 };
 
-// Greyhound rugs, copied from the web app's selection-g-* utilities (apps/web/src/app.css).
+// Greyhound rugs, copied from the web app's selection-g-* utilities.
 const rugStyles: Readonly<Record<string, string>> = {
   '1': 'background: linear-gradient(to bottom right, rgb(239, 68, 68), rgb(220, 38, 38))',
   '2': 'background: linear-gradient( 180deg, oklch(0.19 0.012 255) 20%, oklch(0.978 0.004 248) 20% 38%, oklch(0.19 0.012 255) 38% 62%, oklch(0.978 0.004 248) 62% 80%, oklch(0.19 0.012 255) 80% )',
@@ -60,7 +60,7 @@ const stateLabels: Readonly<Record<OverlayState, string>> = {
   unsupported: 'Manual',
 };
 
-// Tokens mirror apps/web/src/app.css; geometry mirrors the odds grid (32px
+// Tokens mirror the Betwatch web app; geometry mirrors the odds grid (32px
 // rows, 4px cell radius, tabular figures) so the card reads as one grid row.
 const styles = `
   :host {
@@ -152,7 +152,7 @@ const styles = `
   .swap .price { animation: swap-in 200ms var(--ease-out) both; }
   .swap .state { animation: swap-in 200ms var(--ease-out) 30ms both; }
   .swap .message { animation: swap-in 200ms var(--ease-out) 60ms both; }
-  /* A moved price settles 2px in its direction (DESIGN.md: direction survives as motion). */
+  /* A moved price settles 2px in its direction. */
   .swap .price[data-direction="up"] .fig { animation: settle-up 240ms var(--ease-out) both; }
   .swap .price[data-direction="down"] .fig { animation: settle-down 240ms var(--ease-out) both; }
   .fig { display: block; }

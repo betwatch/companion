@@ -10,11 +10,11 @@ Refresh Betwatch after installing or reloading the extension. A zero stake leave
 
 ## Review and place
 
-Sign in at the bookmaker first. In Betwatch → Account → Preferences → Bet slip, enable prefill and check your race type defaults. Opening a slip advances through a recognised Review Bet step and stops before Place Bet or Confirm Bet. Some sites go straight to Place Bet.
+Sign in at the bookmaker first. In Betwatch → Account → Preferences → Bet slip, enable prefill and check your race type defaults. Opening a slip advances through a recognised Review Bet step and stops before Place Bet or Confirm Bet. Some sites go straight to Place Bet. On Topbet, Betfred South Africa, Hollywoodbets, Lucky Fish, World Sports Betting, LiveScore Bet and Virgin Bet, that one press places the bet.
 
 Optional: enable **Auto-confirm bets in this browser**. This applies to both price clicks with quick fill and Open betslip in price history, for this user and browser only. Companion then presses Place Bet and the Confirm Bet or Submit that follows, on every supported bookmaker. Check the bookmaker for a receipt before trying again.
 
-Companion presses nothing if the price moved from the one you clicked, the stake is zero, or the runner, race, product, stake or total on the slip does not match. It checks all of these again before Confirm, and stops there if the site flags a price change or an error. Clicking, typing or leaving the tab also stops it. If only Place was pressed, the overlay says so: either the site places in one press (Quick Bet, 1-Click) or its confirm screen did not match.
+Companion presses nothing if the price moved from the one you clicked, the stake is zero, or the runner, race, product, stake or total on the slip does not match. It checks what the confirm screen shows again before Confirm, and stops there if the site flags a price change or an error. Clicking, typing or leaving the tab also stops it. If only Place was pressed, the overlay says so: either the site places in one press (Quick Bet, 1-Click) or its confirm screen did not match.
 
 **No signed-in account has been tested.** Both presses were checked on live races while logged out, with every press blocked before the site saw it. Confirm screens appear only to signed-in users, so those checks follow each site's own scripts and are tested against saved slips.
 
@@ -33,7 +33,16 @@ In Firefox 140 or later, run `pnpm build:firefox`, open `about:debugging#/runtim
 
 The [registry](src/adapters/registry.ts) drives both browser permissions and the list of supported sites sent to Betwatch. The [host list](src/utils/hosts.ts) groups brands using the same racing app. Shared app support does not mean every brand has been tested individually.
 
-Prefill was last checked on live races in December 2026, for fixed WIN and PLACE at desktop width and on a sample at phone width. TABtouch takes whole dollars only. PlayWest sends a new browser to its shop on the first visit, and BetRight sometimes shows no runners on a first visit; open the race again. HavaBet had no race links to check. Bookmakers change their sites often, so please open an issue if a slip stops filling.
+Prefill was last checked on live races in December 2026, for fixed WIN and PLACE at desktop width and on a sample at phone width.
+
+- Betfair is the Exchange, Back prices only. PLACE uses the "To Be Placed" market.
+- LiveScore Bet, Virgin Bet and Spreadex fill WIN only.
+- Hollywoodbets and Lucky Fish need a window at least 1280 pixels wide, World Sports Betting 1200, Topbet and Betfred South Africa 900.
+- PuntSport could not be checked again because it blocked the test machine.
+
+Many UK sites only open in the UK, so they could not be built or tested: Sky Bet, Paddy Power, William Hill, Coral, Ladbrokes UK and others. Bet365 is not supported either: its race card stays empty in the test browser.
+
+TABtouch takes whole dollars only. PlayWest sends a new browser to its shop on the first visit, and BetRight sometimes shows no runners on a first visit; open the race again. HavaBet had no race links to check. Bookmakers change their sites often, so please open an issue if a slip stops filling.
 
 ## Development, checks, and packaging
 
@@ -58,7 +67,7 @@ Companion is distributed from Betwatch, not a browser store.
 1. Bump `version` in `package.json`, then run `pnpm zip`.
 2. Maintainers publish the zip, and the signed Firefox `.xpi` if there is one, to the install page.
 
-That updates the download on the install page. The extension puts its version on the Betwatch page, so Betwatch can tell anyone with an older copy to update; the extension makes no requests of its own. Firefox updates itself from `companion/updates.json`.
+That updates the download on the install page. The extension puts its version on the Betwatch page, so Betwatch can tell anyone with an older copy to update; the extension does not check for updates itself. Firefox updates itself from `companion/updates.json`.
 
 ## Firefox signing and browser stores
 
@@ -77,4 +86,4 @@ The result is in `.output/firefox-mv3`.
 
 ## Safety boundary
 
-The URL carries prefill details only. Auto-confirm requires a trusted Betwatch click and a one-use grant for the exact new tab and URL, valid for 30 seconds. Only a redirect that adds or drops `www.` is allowed. Companion rechecks the single, price, stake and total before each press, and presses Place and Confirm at most once each. It never handles credentials, accepts price changes, retries, or treats a button click as a receipt.
+The URL carries prefill details only. Auto-confirm requires a trusted Betwatch click and a one-use grant for the exact new tab and URL, valid for 30 seconds. Only a redirect that adds or drops `www.`, or Betfair's short link opening the page of the same market, is allowed. Before Place, Companion checks the runner, race, product, price, stake and total on the slip. Before Confirm, it checks every one of those that the confirm screen shows. It presses Place and Confirm at most once each. It stores nothing, sends no data to Betwatch and never handles credentials. The only request it causes is loading the runner's silk image from Betwatch. It never accepts price changes, retries, or treats a button click as a receipt.

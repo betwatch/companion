@@ -5,7 +5,8 @@ import { showStatus, showUnsupportedProvider, type BetView } from './status-over
 
 export type BetslipAdapter = (request: BetRequest) => Promise<BetslipResult | void>;
 
-const timeoutMs = 12_000;
+// Grsbet and laserbet check a new browser for several seconds before they load the race.
+const timeoutMs = 20_000;
 
 function normalizeName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -34,7 +35,7 @@ export async function runAdapter(name: string, search: string, adapter: BetslipA
   const timeout = window.setTimeout(() => {
     timedOut = true;
     showStatus('error', "Race didn't load. Add it yourself.", view, { ...details, timeoutMs });
-    console.warn(`[Betwatch Companion][${name}] timed out`, { request: view.request });
+    console.warn(`[Betwatch Companion][${name}] timed out`);
   }, timeoutMs);
 
   try {

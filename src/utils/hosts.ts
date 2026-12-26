@@ -1,6 +1,6 @@
-// Derived from the active beta registry at apps/platform/bookmaker. Candidate
-// hosts are not permission grants: only a certified adapter becomes supported.
+// Bookmakers grouped by the racing app they run.
 export const betaCandidateHostsByFamily = {
+  adv: ['topbet.co.za', 'betfred.co.za'],
   apollotech: ['puntsport.com.au'],
   betmakers: [
     'okebet.com.au', 'realbookie.com.au', 'wishbet.com.au', 'picnicbet.com',
@@ -18,7 +18,9 @@ export const betaCandidateHostsByFamily = {
     'getthejump.com.au', 'sprintbet.com.au',
   ],
   // Was a Betmakers white-label; now runs its own front end (Oct 2026).
-  betgold: ['betgold.com.au'],
+  betgold: [
+    'betgold.com.au', 'allbets.com.au', 'boostbet.com.au', 'goldbet.com.au', 'ultrabet.com.au',
+  ],
   surge: [
     'surge.com.au', 'betdeluxe.com.au', 'betnation.com.au', 'noisy.com.au', 'pulsebet.com.au',
     'bigbet.com.au', 'yesbet.com.au', 'betexpress.com.au', 'mightybet.com.au', 'betjet.com.au',
@@ -32,14 +34,21 @@ export const betaCandidateHostsByFamily = {
     'bearbet.com.au', 'betbuzz.au', 'ripperbet.au', 'betaces.com.au', 'betblitz.com.au',
     'betbunker.com.au', 'betchamps.com.au', 'betdragon.au', 'millennialbet.com.au', 'teambet.com.au',
   ],
-  // Launch, app-only or maintenance pages, not browser race cards.
-  pending: ['betaroo.com.au', 'betpinnacle.com.au', 'commanderbet.com.au', 'dependabet.com.au', 'xbet.net.au'],
+  picklebet: ['picklebet.com'],
+  ras: ['grsbet.com.au', 'laserbet.com.au'],
+  hollywoodbets: ['hollywoodbets.net', 'luckyfish.co.za'],
+  hotbet: ['hotbet.com.au', 'elitebet.com.au'],
+  livescorebet: ['livescorebet.com', 'virginbet.com'],
+  gwcore: [
+    'havabet.com.au', 'vicbet.com', 'betnova.com.au', 'betnow.com.au', 'betraven.com.au', 'dashbet.com.au',
+    'midasbet.com.au', 'ninjabet.com.au', 'onlybets.com.au', 'pandabet.com.au', 'puntzone.com.au', 'winnersbet.com.au',
+  ],
   direct: [
-    'betr.com.au', 'betright.com.au', 'bet365.com.au', 'colossalbet.com.au',
-    'dabble.com.au', 'hotbet.com.au', 'ladbrokes.com.au', 'neds.com.au',
-    'palmerbet.com', 'picklebet.com', 'playup.com.au', 'nextbet.com.au',
-    'pointsbet.com.au', 'sportsbet.com.au', 'tab.com.au', 'tab.co.nz',
-    'tabtouch.com.au', 'unibet.com.au', 'boombet.com.au', 'havabet.com.au', 'vicbet.com',
+    'betfair.com.au', 'betr.com.au', 'betright.com.au', 'colossalbet.com.au',
+    'ladbrokes.com.au', 'neds.com.au',
+    'palmerbet.com', 'playup.com.au', 'nextbet.com.au',
+    'pointsbet.com.au', 'sportsbet.com.au', 'spreadex.com', 'tab.com.au',
+    'tabtouch.com.au', 'unibet.com.au', 'worldsportsbetting.co.za',
   ],
 } as const;
 
@@ -47,6 +56,11 @@ export const betaCandidateHostnames = Object.values(betaCandidateHostsByFamily).
 
 export function hostPattern(hostname: string): string {
   return `https://*.${hostname}/*`;
+}
+
+/** The addresses Betwatch links to. Auto-confirm runs nowhere else, such as another subdomain. */
+export function isLinkedHostname(hostname: string, baseHostname: string): boolean {
+  return [baseHostname, `www.${baseHostname}`, `m.${baseHostname}`].includes(hostname);
 }
 
 export function matchesBaseHostname(hostname: string, baseHostname: string): boolean {

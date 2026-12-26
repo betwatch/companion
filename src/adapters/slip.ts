@@ -1,4 +1,8 @@
 import type { BetView } from '../utils/status-overlay';
+import { readFraction } from '../utils/betslip-result';
+import { betfairRunnerNumber } from './betfair';
+import { hollywoodbetsPrice } from './hollywoodbets';
+import { livescorebetStake } from './livescorebet';
 
 // Read the single, its total and the buttons from the slip, not the race card. The same
 // footer slot can mean login, deposit, accept changes, place or confirm, so a button is
@@ -88,6 +92,26 @@ function sameEvent(value: string, expected: string): boolean {
 const id = (name: string) => `[data-testid="${name}"]`;
 
 const readers: Record<string, (side: Side) => Slip | null> = {
+  adv() {
+    const input = one(document, '[id^="single-input-"]');
+    const bet = input?.closest('.line');
+    const total = labelled(document, '.slip-totals .line .type', 'Total stake')?.nextElementSibling;
+    return bet ? {
+      runner: text(one(bet, '.horse')),
+      // "Horse Racing: ZA Greyville Turftrack R1"
+      event: text(one(bet, '.event-name')).replace(/^.*?: [A-Z]{2} /, ''),
+      // SP and tote bets show no odds.
+      product: `Fixed ${text(one(bet, '.option'))}`,
+      odds: text(one(bet, '.odds')),
+      stake: value(input),
+      total: text(total).replace(/^R/, ''),
+      blocked: Array.from(document.querySelectorAll('[data-testid="error-list"] > *, .warning-list > *')).some(shown),
+      buttons: document.querySelectorAll('[data-testid="place-your-bets-button"]'),
+      // This one press places the bet.
+      labels: { place: /(?!)/, confirm: /^(place your bets|bet now)$/i },
+    } : null;
+  },
+
   apollotech(side) {
     const leg = one(document, '.bets__betslip .itemList__bets--single .itemList__item');
     if (!leg || text(one(document, '.bets__betslip .bets-count')) !== '1'
@@ -115,6 +139,31 @@ const readers: Record<string, (side: Side) => Slip | null> = {
       total: text(one(document, '[data-cy="betSlipModalTotalStake"]')),
       blocked: document.querySelector('[class*="OddsChangedContainer"]'),
       buttons: document.querySelectorAll('[data-cy="submitBetSlipButton"]'),
+    };
+  },
+
+  betfair() {
+    // The confirm screen swaps the inputs for plain text.
+    const bet = one(document, '.betslip__potential-bet--back, .betslip-bet--back');
+    const market = text(one(document, '.event-header .market-name'));
+    const name = text(one(bet, '.betslip__editable-bet__runner, .betslip-bet__runner-name'));
+    const row = Array.from(document.querySelectorAll('tr.runner-line')).find(node => text(one(node, '.runner-name')) === name);
+    if (!bet || !row) return null;
+    const confirming = bet.querySelectorAll('.betslip-bet__runner-detail');
+    // "15:51 Pinjarra (AUS)". Only the menu entry for that time names the race in every market:
+    // "15:51 R1 1000m CL1".
+    const [, time, venue] = text(one(document, '.event-header .venue-name')).match(/^(\d+:\d+) (.+?)(?: \([A-Z]+\))?$/) ?? [];
+    const race = text(labelled(document, 'a.navigation-link', new RegExp(`^${time} R\\d+ `))).split(' ')[1];
+    return {
+      runner: `${betfairRunnerNumber(row)}. ${name}`,
+      event: `${venue} ${race}`,
+      product: /^\d to be placed$/i.test(market) ? 'Fixed Place' : 'Fixed Win',
+      odds: value(confirming[0] ?? one(bet, '.betslip-price-ladder__input')),
+      stake: value(confirming[1] ?? one(bet, '.betslip-size-input')),
+      // A back bet's liability is its stake, unless free bets or other bets change it.
+      total: text(one(document, '.potentials-footer__liability--value, .confirmation-footer__liability--value')),
+      blocked: document.querySelector('.betslip__potential-bet--lay, .betslip-bet--lay, .betslip-bet__runner-match-me, betslip-error-message'),
+      buttons: document.querySelectorAll('betslip-potentials-footer button, betslip-confirmation-footer button'),
     };
   },
 
@@ -243,11 +292,31 @@ const readers: Record<string, (side: Side) => Slip | null> = {
       odds: text(one(leg, '.dividend .normalDivi')),
       stake: value(one(leg, '.stakeUnit input, .stakeUnit > span:not(.moneyInput)')),
       total: text(one(document, '[id$="_couponTotal"]')),
-      blocked: leg.querySelector('.benefits input:checked') || text(one(leg, '.dividend .boostedDivi'))
+      // An unused boost is empty or a hidden "##".
+      blocked: leg.querySelector('.benefits input:checked')
+        || Array.from(leg.querySelectorAll('.dividend .boostedDivi')).some(boost => text(boost) && shown(boost))
         || Array.from(document.querySelectorAll('.mainCoupon .coupErrMsg')).some(error => text(error) && shown(error)),
       buttons: document.querySelectorAll('[id$="_CouponConfirm"], [id$="_CouponSubmit"]'),
       // "Confirm" only asks the server to check the bet; "Submit" places it.
       labels: { place: /^confirm$/i, confirm: /^submit$/i },
+    };
+  },
+
+  hollywoodbets() {
+    const name = text(one(document, '[data-testid="bet-name"]')).match(/^(Fixed (?:Win|Place))(?: \(\d\))? - \((\d+)\) (.+)$/);
+    const stake = one(document, id('input-stake'));
+    return name && {
+      runner: `${name[2]}. ${name[3]}`,
+      event: text(one(document, '[data-testid="bet-info"] .event-name')),
+      product: name[1]!,
+      odds: String(hollywoodbetsPrice() ?? ''),
+      stake: value(stake),
+      // A single shows no total. The stake is the total unless each way doubles it.
+      total: value(stake),
+      blocked: document.querySelector(`${id('each-way-total-cost')}, ${id('accept-all-price-changes-btn')}, ${id('component-betitem-alert')}`),
+      buttons: document.querySelectorAll(id('submit-btn')),
+      // This one press places the bet.
+      labels: { confirm: /^submit$/i },
     };
   },
 
@@ -269,6 +338,29 @@ const readers: Record<string, (side: Side) => Slip | null> = {
     };
   },
 
+  livescorebet() {
+    const slip = document.querySelector('#bet-slip');
+    const leg = one(slip, '[data-uia]');
+    const name = labelled(leg, 'div:not(:has(*))', /^\d+\. /);
+    // The race link reads "11:07 Greyville". The card lists the meeting's races by time.
+    const [, time, venue] = text(leg?.previousElementSibling).match(/^(\d+:\d+) (.+)$/) ?? [];
+    const race = Array.from(document.querySelectorAll('a')).find(link => text(link) === time);
+    const button = labelled(slip, 'button', /^Place Bet ?£[\d,.]+$/);
+    if (!leg || !name || !race || !button) return null;
+    return {
+      runner: text(name),
+      event: `${venue} R${Array.from(race.parentElement!.children).indexOf(race) + 1}`,
+      product: labelled(leg, 'div:not(:has(*))', 'To win') ? 'Fixed Win' : '',
+      odds: String(readFraction(text(labelled(leg, 'div:not(:has(*))', /^(\d+\/\d+|\d+\.\d+)$/))) ?? ''),
+      stake: text(livescorebetStake()).replace('£', ''),
+      total: text(button).replace(/^.*£/, ''),
+      blocked: leg.querySelector('input:checked'),
+      buttons: [button],
+      // This one press places the bet.
+      labels: { place: /(?!)/, confirm: /^place bet ?£[\d,.]+$/i },
+    };
+  },
+
   palmerbet() {
     const bet = one(document, 'app-betslip app-single-bet');
     if (!bet) return null;
@@ -285,6 +377,20 @@ const readers: Record<string, (side: Side) => Slip | null> = {
       blocked: bet.querySelector('.is-updated, .is-pushed'),
       buttons: document.querySelectorAll('app-betslip-footer button.action-primary'),
       labels: { place: /^place bets? now$/i, confirm: /^submit$/i },
+    };
+  },
+
+  picklebet() {
+    const bet = one(document, '[data-testid^="bet-row-"]');
+    const stake = one(document, 'input[data-testid^="stake-input-"]');
+    return bet && {
+      runner: text(one(bet, '[class*="BetRow-module--name--"]')),
+      event: text(one(document, '[data-testid^="header-single-"] p')),
+      product: `Fixed ${text(one(bet, '[class*="BetRow-module--market--"]'))}`,
+      odds: text(one(document, '[data-testid^="stake-strip-"][data-testid$="-odds"] [title]')),
+      stake: stake ? value(stake) : undefined,
+      total: text(one(document, id('total-stake'))),
+      buttons: document.querySelectorAll(`${id('footer-place')}, ${id('footer-confirm')}`),
     };
   },
 
@@ -327,6 +433,29 @@ const readers: Record<string, (side: Side) => Slip | null> = {
     };
   },
 
+  ras() {
+    const type = one(document, '[role="group"][aria-label="Bet type"]');
+    let card: Element | null = type;
+    while (card && !/#\d+ /.test(text(card))) card = card.parentElement;
+    const name = labelled(card, 'div', /^#\d+ /);
+    if (!card || !name) return null;
+    const stake = one(card, 'input[name="betAmount"]');
+    const buttons = Array.from(document.querySelectorAll('button[type="calltoaction"]'));
+    return {
+      runner: text(name).slice(1),
+      event: text(name.previousElementSibling),
+      product: `Fixed ${text(one(type, '[aria-pressed="true"]'))}`,
+      odds: text(labelled(card, 'div', /^@ [\d.]+$/)).slice(2),
+      stake: stake ? value(stake) : undefined,
+      // The slip shows its total only on the button.
+      total: buttons.map(button => text(button).match(/^(?:submit|confirm) (\$[\d,.]+) bet$/i)?.[1]).find(Boolean) ?? '',
+      // A label here names a product other than fixed odds.
+      blocked: text(name.nextElementSibling),
+      buttons,
+      labels: { place: /^submit \$[\d,.]+ bet$/i, confirm: /^confirm \$[\d,.]+ bet$/i },
+    };
+  },
+
   sportsbet() {
     const hook = (name: string) => `[data-automation-id="${name}"]`;
     const bet = one(document, '[data-automation-id^="betslip-single-"]');
@@ -345,6 +474,29 @@ const readers: Record<string, (side: Side) => Slip | null> = {
       blocked: bet.querySelector(`${hook('betslip-bet-message-header')}, ${hook('betslip-bet-crossed-out-odds')}`),
       buttons: document.querySelectorAll(`${hook('betslip-footer-right-button')}, ${hook('keypad-button-cta')}`),
     };
+  },
+
+  spreadex() {
+    const card = one(document, 'sx-bet-slip-selection-details');
+    const name = text(one(card, id('selection-name')));
+    const [, time, venue, market] = text(one(card, id('selection-description'))).match(/^(\d+:\d+) (.+) • (.+)$/) ?? [];
+    const row = Array.from(document.querySelectorAll(id('hr-selection-row')))
+      .find(node => text(one(node, `${id('horse-name')} > span:first-child`)) === name);
+    // The page lists the meeting's races by time, after "All".
+    const race = Array.from(document.querySelectorAll(id('pp-header-event'))).map(text).filter(label => label !== 'All').indexOf(time!) + 1;
+    const buttons = Array.from(document.querySelectorAll('sx-place-bet-button button'));
+    return row ? {
+      runner: `${text(one(row, id('no-sad')))}. ${name}`,
+      event: `${venue} R${race}`,
+      product: market === 'Race Winner' ? 'Fixed Win' : '',
+      odds: String(readFraction(text(one(card, id('selection-name'))?.nextElementSibling)) ?? ''),
+      stake: value(one(document, 'sx-bet-slip-stake-input input')).replace('£', ''),
+      // Only the button shows the total: "Place Bet £37.00 To Return £240.50".
+      total: text(buttons[0]).match(/£([\d,.]+) To Return/)?.[1] ?? '',
+      blocked: card!.querySelector('input:checked') || text(one(document, 'sx-bet-slip-rejection-message')),
+      buttons,
+      labels: { place: /^place bet £[\d,.]+ to return £[\d,.]+$/i },
+    } : null;
   },
 
   surge(side) {
@@ -449,6 +601,24 @@ const readers: Record<string, (side: Side) => Slip | null> = {
       stake: value(one(leg, id('stake-input'))),
       total: text(one(document, id('total-stake'))),
       buttons: [button],
+    };
+  },
+
+  worldsportsbetting() {
+    const card = one(document, id('single-tile-container'));
+    const [market, event] = Array.from(card?.querySelectorAll('[class$="-market"]') ?? []).map(text);
+    const total = labelled(document, `#betslip-container div:not(:has(*))`, 'Bet Amount')?.nextElementSibling;
+    return card && {
+      runner: text(one(card, '[class$="-eventLabel"]')).replace(/^\((\d+)\)/, '$1.'),
+      event: event ?? '',
+      product: `Fixed ${market?.match(/^(Win|Place) Only/)?.[1]}`,
+      odds: text(one(card, '[class*="-priceText"]')),
+      stake: value(one(card, id('stake-text-field'))).replace(/^R/, ''),
+      // "R1 037,00"
+      total: text(total).replace(/[R\s]/g, '').replace(',', '.'),
+      buttons: document.querySelectorAll(id('placebet-button')),
+      // This one press places the bet.
+      labels: { place: /(?!)/, confirm: /^bet now$/i },
     };
   },
 };

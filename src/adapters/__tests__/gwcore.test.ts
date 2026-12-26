@@ -69,6 +69,17 @@ describe('gwcoreAdapter', () => {
     expect(stake()).toBeNull();
   });
 
+  it('reads runners laid out in div rows', async () => {
+    const { win } = fixture();
+    const row = document.createElement('div');
+    row.className = 'runnerRow';
+    row.innerHTML = '<div class="title"><span class="saddle">7. </span><span class="name">Example Runner</span></div>';
+    row.append(win);
+    document.querySelector('table')!.replaceWith(row);
+    const found = await gwcoreAdapter({ selectionNumber: 7, stake: 5, betType: 'WIN' });
+    expect(found).toEqual({ runnerName: 'Example Runner', price: 5 });
+  });
+
   it('does not add an outcome for a scratched runner', async () => {
     fixture();
     await expect(gwcoreAdapter({ selectionNumber: 2, stake: 5, betType: 'WIN' })).rejects.toThrow('runner 2');

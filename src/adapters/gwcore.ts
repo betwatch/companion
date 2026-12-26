@@ -2,7 +2,7 @@ import type { BetRequest } from '../utils/bet-request';
 import { readPrice, readRunnerName, type BetslipResult } from '../utils/betslip-result';
 import { holdFocus, setInputValue, waitForSelector } from '../utils/dom';
 
-// GWCORE platform (havabet, vicbet; server-rendered, checked live Oct 2026). Price links are
+// GWCORE platform (havabet, vicbet and the betnova family; server-rendered, checked live Dec 2026). Price links are
 // a.betlink[data-special="FWIN" | "FPLC"] and the coupon leg they add has the same hash
 // (.bettingLeg[data-leghash]). Legs name the product ("Fixed Win"). The coupon's Confirm and
 // Clear buttons are never touched; each leg is removed with its own delete button.
@@ -21,8 +21,9 @@ export async function gwcoreAdapter(request: BetRequest): Promise<BetslipResult>
   }
   if (document.querySelector(legSelector) != null) throw new Error('Could not clear the betslip');
 
-  const row = Array.from(document.querySelectorAll('tr'))
-    .find((element) => element.querySelector('.competitorCell .saddle')?.textContent?.trim() === `${request.selectionNumber}.`);
+  // BetRaven and OnlyBets lay runners out in div rows instead of a table.
+  const row = Array.from(document.querySelectorAll('tr:has(.competitorCell), .runnerRow'))
+    .find((element) => element.querySelector('.saddle')?.textContent?.trim() === `${request.selectionNumber}.`);
   const special = request.betType === 'WIN' ? 'FWIN' : 'FPLC';
   const price = row?.querySelector(`a.betlink[data-special="${special}"]`);
   if (row == null || price == null || readPrice(price.textContent) == null) {
@@ -39,13 +40,16 @@ export async function gwcoreAdapter(request: BetRequest): Promise<BetslipResult>
 
   const stake = leg.querySelector('input[id^="CouponBlock_BetAmt"]');
   if (!(stake instanceof HTMLInputElement)) throw new Error('Could not find stake input');
-  // These sites aren't responsive; on a phone the coupon sits off to the side.
+  // The m. sites keep the slip behind a tab. Logged out, that tab opens the login page instead.
+  const loggedOut = Array.from(document.querySelectorAll('.stateLoggedOut')).some((element) => element.checkVisibility());
+  if (!leg.checkVisibility() && !loggedOut) click(document.querySelector('.betcounter a'));
+  // Vicbet isn't responsive; on a phone the coupon sits off to the side.
   leg.scrollIntoView({ block: 'center', inline: 'center' });
   if (request.stake === 0) await holdFocus(stake);
   else setInputValue(stake, String(request.stake));
 
   return {
-    runnerName: readRunnerName(leg.querySelector('.selection')?.textContent ?? row.querySelector('.competitorCell .name')?.textContent),
+    runnerName: readRunnerName(leg.querySelector('.selection')?.textContent ?? row.querySelector('.name')?.textContent),
     price: readPrice(leg.querySelector('.normalDivi')?.textContent ?? price.textContent),
   };
 }

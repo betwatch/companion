@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { submissionSession } from '../submission';
 import { PendingSingles, validDestination, trustedOrigin } from '../intent';
-import { slips } from './slips';
+import { onePress, slips, spreadexSlip } from './slips';
 
 const labels = /^(place|confirm|bet now|submit|continue$)/i;
 
 // Swallows nothing real: these are static copies of the slips. Never use an account.
-function setup(name: string, { place = slips[name]!.place, confirm = slips[name]!.confirm } = {}) {
+function setup(name: string, { place = slips[name]!.place, confirm = slips[name]!.confirm, betType = 'PLACE' as 'WIN' | 'PLACE' } = {}) {
   document.body.innerHTML = place;
   const pressed: string[] = [];
   document.body.onclick = event => {
@@ -19,7 +19,7 @@ function setup(name: string, { place = slips[name]!.place, confirm = slips[name]
   const session = async (expires = Date.now() + 30_000) => {
     const result = finish(name.split(' ')[0]!, {
       hostname: location.hostname,
-      request: { selectionNumber: 3, stake: 12.5, betType: 'PLACE' },
+      request: { selectionNumber: 3, stake: 12.5, betType },
       found: { runnerName: 'Blue Skies Ahead', price: 1.75 },
       context: { runnerName: 'Blue Skies Ahead', eventName: 'Southwell R4', price: 1.75 },
     }, expires);
@@ -64,7 +64,7 @@ describe.each(Object.keys(slips))('%s submission', name => {
 
   it.each([
     ['price', '1.75', '1.70'], ['stake', '12.50', '125.00'], ['race', /(R ?|Race |r)4/g, '$15'],
-    ['number', /\b3(?=\.? +Blue|<)/gi, '4'], ['runner', /Skies/gi, 'Skys'], ['product', /Place(?= ?<| - Fixed|\))|\bplc\b(?=<| FIXED)|(?<=btype=")place|PLC(?=")/gi, 'Win'],
+    ['number', /\b3(?=\.? +Blue|<)/gi, '4'], ['runner', /Skies/gi, 'Skys'], ['product', /Place(?= ?<| - Fixed|\))|\bplc\b(?=<| FIXED)|(?<=btype=")place|PLC(?=")|\d To Be Placed/gi, 'Win'],
   ] as const)('stops when the %s is different', async (_field, from, to) => {
     const change = (html: string) => typeof from === 'string' ? html.replaceAll(from, to) : html.replace(from, to);
     expect(change(place)).not.toBe(place);
@@ -87,6 +87,29 @@ describe.each(Object.keys(slips))('%s submission', name => {
   });
 });
 
+describe.each([...Object.entries(onePress), ['spreadex', { betType: 'WIN', slip: spreadexSlip }] as const])('%s submission', (name, { betType, slip }) => {
+  const button = name === 'spreadex' ? 'place' : 'confirm';
+
+  it('presses once, and only with a live grant', async () => {
+    const without = setup(name, { place: slip, confirm: slip, betType });
+    expect(await without.session(0)).toBeUndefined();
+    const { pressed, session } = setup(name, { place: slip, confirm: slip, betType });
+    expect(await session()).toBe(button);
+    expect(without.pressed.length + pressed.length).toBe(1);
+  });
+
+  it.each([
+    ['price', /1\.75|\b0\.75|3\/4/g, '5/4'], ['stake', /12([.,])50/g, '125$100'], ['race', /(R|RACE |Race )4|11:45(?= Southwell)/g, '11:10 R5'],
+    ['number', /\b3(?=\.? +<?s?p?a?n?>?Blue|\) Blue|<)/gi, '4'], ['runner', /Skies/gi, 'Skys'], ['product', /Place(?= <| \(| Only)|To win|Race Winner/g, 'Each Way'],
+  ] as const)('stops when the %s is different', async (_field, from, to) => {
+    const changed = slip.replace(from, to);
+    expect(changed).not.toBe(slip);
+    const { pressed, session } = setup(name, { place: changed, confirm: changed, betType });
+    expect(await session()).toBeUndefined();
+    expect(pressed).toEqual([]);
+  });
+});
+
 it.each(['style="display: none"', 'style="visibility: hidden"', 'style="opacity: 0"', 'style="pointer-events: none"', 'class="disabled"', 'aria-disabled="true"', 'disabled'])('never presses a button with %s', async attribute => {
   const { pressed, session } = setup('betcloud', { place: slips.betcloud!.place.replace('<button', `<button ${attribute}`) });
   expect(await session()).toBeUndefined();
@@ -101,6 +124,8 @@ it('stops when the page navigates between the presses', async () => {
 });
 
 it.each([
+  ['betfair', '<betslip-confirmation-footer>', '<betslip-error-message>Odds changed</betslip-error-message><betslip-confirmation-footer>'],
+  ['ras', '<div></div>', '<div>Best Tote</div>'],
   ['betgold', 'Fixed Place</div></div>', 'Fixed Place</div></div><div data-testid="leg-card"></div>'],
   ['betcloud', '<button', '<div class="css-1-oddChangedBanner-OddsChangedContainer">Your odds have changed.</div><button'],
   ['betmakers', '<div><div><select', '<span>Price has changed from 1.80 to 1.75</span><div><div><select'],
@@ -173,6 +198,13 @@ it('binds a single use to the exact tab and URL for 30 seconds', () => {
   expect(pending.claim(2, url)).toBe(0);
   pending.issue(4, url);
   expect(pending.claim(4, url + 'x')).toBe(0);
+  // Betfair's short link opens the page of the same market. Another market is another bet.
+  const betfair = 'https://betfair.com.au/dl/1.234?bwcProtocol=1';
+  const page = 'https://www.betfair.com.au/exchange/plus/horse-racing/market/1.234?bwcProtocol=1';
+  pending.issue(5, betfair);
+  expect(pending.claim(5, page)).toBeGreaterThan(Date.now());
+  pending.issue(5, betfair);
+  expect(pending.claim(5, page.replace('1.234', '1.235'))).toBe(0);
   expect(pending.claim(4, url)).toBe(0);
   // Some brands redirect www to the bare domain; no other difference is allowed.
   const www = url.replace('https://', 'https://www.');

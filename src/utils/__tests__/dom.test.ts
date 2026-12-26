@@ -80,11 +80,11 @@ describe('DOM queries', () => {
     await expect(wait).resolves.toBeUndefined();
   });
 
-  it('cleans up after the ten-second timeout', async () => {
+  it('cleans up after the timeout', async () => {
     vi.useFakeTimers();
     const wait = waitForSelector('.never');
-    const rejected = expect(wait).rejects.toThrow('Element not found within 10000ms: .never');
-    await vi.advanceTimersByTimeAsync(10_000);
+    const rejected = expect(wait).rejects.toThrow('Element not found within 18000ms: .never');
+    await vi.advanceTimersByTimeAsync(18_000);
     await rejected;
   });
 });

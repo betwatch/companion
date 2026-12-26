@@ -30,8 +30,8 @@ function waitFor(query: () => Element | null, root: QueryRoot, description: stri
   let settled = false;
   const observer = new MutationObserver(() => finish(query()));
   const timeout = window.setTimeout(() => {
-    finish(null, new Error(`Element not found within 10000ms: ${description}`));
-  }, 10_000);
+    finish(null, new Error(`Element not found within 18000ms: ${description}`));
+  }, 18_000);
 
   function cleanup(): void {
     observer.disconnect();
@@ -69,7 +69,7 @@ export function waitForCondition(
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   let settled = false;
   const observer = new MutationObserver(() => finish());
-  const timeout = window.setTimeout(() => finish(new Error(`Condition not met within 10000ms: ${description}`)), 10_000);
+  const timeout = window.setTimeout(() => finish(new Error(`Condition not met within 18000ms: ${description}`)), 18_000);
 
   function cleanup(): void {
     observer.disconnect();
@@ -102,6 +102,27 @@ export function setInputValue(input: HTMLInputElement | HTMLTextAreaElement, val
   nativeValueSetter(input)(value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** Some sites swap to a phone slip we cannot fill, such as one with its own keypad. */
+export function requireWidth(pixels: number): void {
+  if (window.innerWidth < pixels) throw new Error('Widen this window, then reload to fill the slip');
+}
+
+/** Enters a stake that the slip resets while it is still settling, until it holds. Ignores a currency prefix. */
+export async function holdStake(selector: string, stake: number): Promise<void> {
+  let held = 0;
+  for (let attempt = 0; attempt < 30 && held < 4; attempt++) {
+    const input = document.querySelector<HTMLInputElement>(selector);
+    if (input != null && Number(input.value.replace(/^\D+/, '')) === stake) held++;
+    else if (input != null) {
+      held = 0;
+      input.focus();
+      setInputValue(input, String(stake));
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 150));
+  }
+  if (held < 4) throw new Error('Could not set the stake');
 }
 
 /** Focuses an input and re-focuses it for ~1s, because slip drawers and expansion panels

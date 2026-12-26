@@ -1,4 +1,5 @@
 import { adapterForHostname, hostPatterns } from '../adapters/registry';
+import { isLinkedHostname } from '../utils/hosts';
 import { reportUnsupported, runAdapter } from '../utils/run-adapter';
 import { submissionSession } from '../utils/submission';
 import { showStatus } from '../utils/status-overlay';
@@ -25,7 +26,7 @@ export default defineContentScript({
     const adapter = adapterForHostname(location.hostname);
     if (!adapter) return reportUnsupported(search, location.hostname);
     const view = await runAdapter(adapter.id, search, adapter.run);
-    if (!view || !adapter.hostnames.some(host => location.hostname === host || location.hostname === `www.${host}`)) return;
+    if (!view || !adapter.hostnames.some(host => isLinkedHostname(location.hostname, host))) return;
     const expires = await intent;
     const pressed = await finish(adapter.id, view, expires);
     if (pressed === 'confirm') {

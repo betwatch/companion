@@ -91,9 +91,9 @@ describe('tabAdapter', () => {
     failedClear.win.addEventListener('click', () => failedClearClicks++);
     vi.useFakeTimers();
     const result = tabAdapter({ selectionNumber: 7, stake: 5, betType: 'WIN' });
-    const rejected = expect(result).rejects.toThrow('Condition not met within 10000ms: empty TAB betslip');
+    const rejected = expect(result).rejects.toThrow('Condition not met within 18000ms: empty TAB betslip');
     await Promise.resolve();
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(18_000);
     await rejected;
     expect(failedClearClicks).toBe(0);
   });
