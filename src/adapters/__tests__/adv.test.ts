@@ -16,7 +16,7 @@ function fixture({ slipNumber = '7' } = {}) {
       <div class="bet-line fixed"></div><div class="bet-line sp"><div class="bet-btn">SP</div></div>`;
     document.querySelectorAll('.fixed .bet-btn').forEach((button) => button.addEventListener('click', () => {
       document.querySelector('#slip')!.innerHTML = `<div class="line"><span class="option">${market} </span><span class="horse">${slipNumber} <span>EXAMPLE RUNNER #</span></span>
-        <div class="odds"><span>${button.textContent}</span></div><div class="remove-line"></div><input id="single-input-0"></div>`;
+        <div class="odds"><span>${button.textContent}</span></div><div class="remove-line"></div><input id="single-input-0" value="5.00"></div>`;
     }));
   };
   document.querySelector('#bets-show-option-place')!.addEventListener('click', () => show('Place'));
@@ -27,6 +27,12 @@ it.each([['WIN', 4], ['PLACE', 1.8]] as const)('takes the %s price beside the ru
   fixture();
   expect(await advAdapter({ selectionNumber: 7, stake: 12, betType })).toEqual({ runnerName: 'EXAMPLE RUNNER', price });
   expect(document.querySelector<HTMLInputElement>('#single-input-0')!.value).toBe('12');
+});
+
+it('empties the default stake for $0', async () => {
+  fixture();
+  await advAdapter({ selectionNumber: 7, stake: 0, betType: 'WIN' });
+  expect(document.querySelector<HTMLInputElement>('#single-input-0')!.value).toBe('');
 });
 
 it('stops when the slip holds another runner or the runner has no price', async () => {
