@@ -1,0 +1,29 @@
+{
+  "name": "betwatch-companion",
+  "description": "Betwatch betslip prefill and opt-in auto-confirmation.",
+  "private": true,
+  "version": "0.5.2",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
+    "compile": "tsc --noEmit",
+    "test": "vitest run",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wxt": "0.21.5"
+  }
+}

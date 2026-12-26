@@ -1,0 +1,39 @@
+name: Sign Firefox
+
+# Submits the current version to Mozilla as unlisted and keeps the signed .xpi.
+# Mozilla accepts each version once, so bump package.json before the next run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm zip:firefox
+      - name: Submit to Mozilla
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: >
+          npx -y web-ext@10 sign --channel unlisted
+          --source-dir .output/firefox-mv3
+          --artifacts-dir signed
+          --upload-source-code .output/*-sources.zip
+          --amo-metadata store/mozilla.json
+          --approval-timeout 900000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: betwatch-companion-signed-xpi
+          path: signed/*.xpi
+          if-no-files-found: error

@@ -1,0 +1,48 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Version comes from package.json's packageManager field.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox
+      - run: pnpm test
+      - run: pnpm compile
+      - run: pnpm build
+      - run: pnpm zip
+      - run: pnpm zip:firefox
+      - uses: actions/upload-artifact@v7
+        with:
+          name: betwatch-companion-chrome
+          path: .output/*-chrome.zip
+          if-no-files-found: error
+          # WXT writes to .output/, which upload-artifact treats as hidden.
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: betwatch-companion-firefox
+          path: |
+            .output/*-firefox.zip
+            .output/*-sources.zip
+          if-no-files-found: error
+          include-hidden-files: true
