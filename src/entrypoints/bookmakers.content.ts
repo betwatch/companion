@@ -6,6 +6,10 @@ import { showStatus } from '../utils/status-overlay';
 
 export default defineContentScript({
   matches: hostPatterns,
+  // Every other bookmaker page gets no Companion code at all, so it has nothing to notice.
+  includeGlobs: ['*bwcSelection=*'],
+  // WXT otherwise posts the extension's ID to the page.
+  noScriptStartedPostMessage: true,
   world: 'ISOLATED',
   allFrames: false,
   // Some apps (e.g. bearbet) rewrite the query string while booting, so read the
