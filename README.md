@@ -64,7 +64,7 @@ Tests run in headless Chromium and Firefox because the adapters depend on real l
 
 Companion is distributed from Betwatch, not a browser store.
 
-1. Bump `version` in `package.json`, then run `pnpm zip`.
+1. Bump `version` in `package.json`, add its notes to [CHANGELOG.md](CHANGELOG.md), then run `pnpm zip`.
 2. Maintainers publish the zip, and the signed Firefox `.xpi` if there is one, to the install page.
 
 That updates the download on the install page. The extension puts its version on the Betwatch page, so Betwatch can tell anyone with an older copy to update; the extension does not check for updates itself. Firefox updates itself from `companion/updates.json`.
