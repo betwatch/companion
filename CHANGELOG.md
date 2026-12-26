@@ -2,6 +2,10 @@
 
 Betwatch shows these notes at [beta.betwatch.com/companion](https://beta.betwatch.com/companion#changelog). Keep each version to a `## version (date)` heading and one-line bullets of plain text.
 
+## 0.6.2 (2026-12-27)
+
+- Leaves bookmaker pages alone unless you open them from Betwatch. Earlier versions sent the extension's ID to every supported bookmaker page you visited, so a site could tell you had Companion.
+
 ## 0.6.1 (2026-12-26)
 
 - Leaves the stake empty when Betwatch sends none. Topbet, Betfred South Africa, LiveScore Bet and Virgin Bet used to keep their own default stake.
