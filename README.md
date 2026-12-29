@@ -87,3 +87,7 @@ The result is in `.output/firefox-mv3`.
 ## Safety boundary
 
 The URL carries prefill details only. Auto-confirm requires a trusted Betwatch click and a one-use grant for the exact new tab and URL, valid for 30 seconds. Only a redirect that adds or drops `www.`, or Betfair's short link opening the page of the same market, is allowed. Before Place, Companion checks the runner, race, product, price, stake and total on the slip. Before Confirm, it checks every one of those that the confirm screen shows. It presses Place and Confirm at most once each. It stores nothing, sends no data to Betwatch and never handles credentials. The only request it causes is loading the runner's silk image from Betwatch. It never accepts price changes, retries, or treats a button click as a receipt.
+
+## Licence
+
+Copyright © 2026 Betwatch Pty Ltd. All rights reserved. The source is public so anyone can check what Companion does; it is not open source. You may read it and build it privately to check it. Anything else needs permission: see [LICENSE](LICENSE).

@@ -1,6 +1,7 @@
 {
   "name": "betwatch-companion",
   "description": "Betwatch betslip prefill and opt-in auto-confirmation.",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "version": "0.6.2",
   "type": "module",
