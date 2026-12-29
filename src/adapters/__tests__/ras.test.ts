@@ -27,3 +27,19 @@ it('stops when the slip chose another market', async () => {
   fixture({ pressed: 'Each Way' });
   await expect(rasAdapter({ selectionNumber: 7, stake: 12, betType: 'WIN' })).rejects.toThrow('fixed Win');
 });
+
+// Trimmed Laserbet and Grsbet rows (Dec 2026). Before fixed prices open, cells read SP or MID.
+it.each([
+  ['WIN', 7, 'No fixed Win price for runner 7'],
+  ['PLACE', 7, 'No fixed Place price for runner 7'],
+  ['PLACE', 8, 'No fixed Place price for runner 8'],
+  ['WIN', 9, 'Runner 9 is scratched'],
+  ['WIN', 10, 'Could not find runner 10'],
+] as const)('explains why it cannot fill %s for number %i', async (betType, selectionNumber, message) => {
+  const cell = (market: string, text: string) => `<div ras-action="bet-${market}"><span>${text} </span></div>`;
+  document.body.innerHTML = `<ul>
+    <li><div>7. EXAMPLE RUNNER</div>${cell('win', 'SP')}${cell('win', 'MID')}${cell('place', 'MID')}</li>
+    <li><div>8. NO PLACE CELL</div>${cell('win', 'SP')}</li>
+    <li><div>9. LATE SCRATCHING</div><div><span>Scratched</span></div>${cell('win', '4.60')}</li></ul>`;
+  await expect(rasAdapter({ selectionNumber, stake: 12, betType })).rejects.toThrow(message);
+});

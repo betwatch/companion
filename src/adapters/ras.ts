@@ -4,7 +4,8 @@ import { holdFocus, holdStake, waitForCondition, waitForSelector } from '../util
 
 // Racing and Sports platform (grsbet, laserbet; React, checked live Dec 2026). Prices sit in
 // [ras-action="bet-win" | "bet-place"]. Slip cards name the runner "#1 NAME" and choose the
-// market with Win / Place / Each Way buttons.
+// market with Win / Place / Each Way buttons. Until fixed prices open, the cells read SP, MID or
+// TF, and Grsbet has no Place cells. A scratched row hides its prices but keeps them in the page.
 const stakeSelector = 'input[name="betAmount"]';
 
 function click(element: Element | null | undefined): void {
@@ -13,8 +14,7 @@ function click(element: Element | null | undefined): void {
 
 export async function rasAdapter(request: BetRequest): Promise<BetslipResult> {
   const market = request.betType === 'WIN' ? 'Win' : 'Place';
-  const selector = `[ras-action="bet-${market.toLowerCase()}"]`;
-  await waitForSelector(selector);
+  await waitForSelector('[ras-action="bet-win"]');
 
   if (document.querySelector(stakeSelector) != null) {
     click(Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Delete All'));
@@ -22,12 +22,14 @@ export async function rasAdapter(request: BetRequest): Promise<BetslipResult> {
   }
 
   const label = new RegExp(`^${request.selectionNumber}\\. `);
-  const price = Array.from(document.querySelectorAll(selector))
-    .find((cell) => Array.from(cell.closest('ul > li')?.querySelectorAll('div') ?? [])
-      .some((element) => label.test(element.textContent?.trim() ?? '')))
-    ?.querySelector('span');
+  const texts = (row: Element) => Array.from(row.querySelectorAll('div'), (element) => element.textContent?.trim() ?? '');
+  const row = Array.from(document.querySelectorAll('[ras-action="bet-win"]'), (cell) => cell.closest('ul > li'))
+    .find((item) => item != null && texts(item).some((text) => label.test(text)));
+  if (row == null) throw new Error(`Could not find runner ${request.selectionNumber} ${request.betType} outcome`);
+  if (texts(row).includes('Scratched')) throw new Error(`Runner ${request.selectionNumber} is scratched`);
+  const price = row.querySelector(`[ras-action="bet-${market.toLowerCase()}"] span`);
   if (price == null || readPrice(price.textContent) == null) {
-    throw new Error(`Could not find runner ${request.selectionNumber} ${request.betType} outcome`);
+    throw new Error(`No fixed ${market} price for runner ${request.selectionNumber}`);
   }
   click(price);
 

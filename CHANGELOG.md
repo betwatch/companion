@@ -2,6 +2,10 @@
 
 Betwatch shows these notes at [beta.betwatch.com/companion](https://beta.betwatch.com/companion#changelog). Keep each version to a `## version (date)` heading and one-line bullets of plain text.
 
+## Unreleased
+
+- Says when GRSBet or LaserBet has no fixed price for a runner, or the runner is scratched, instead of "Could not find runner".
+
 ## 0.6.2 (2026-12-27)
 
 - Leaves bookmaker pages alone unless you open them from Betwatch. Earlier versions sent the extension's ID to every supported bookmaker page you visited, so a site could tell you had Companion.
