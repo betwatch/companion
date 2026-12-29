@@ -2,7 +2,7 @@
 
 Betwatch shows these notes at [beta.betwatch.com/companion](https://beta.betwatch.com/companion#changelog). Keep each version to a `## version (date)` heading and one-line bullets of plain text.
 
-## Unreleased
+## 0.6.3 (2026-12-30)
 
 - Says when GRSBet or LaserBet has no fixed price for a runner, or the runner is scratched, instead of "Could not find runner".
 
