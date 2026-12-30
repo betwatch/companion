@@ -10,7 +10,7 @@ Refresh Betwatch after installing or reloading the extension. A zero stake leave
 
 ## Review and place
 
-Sign in at the bookmaker first. In Betwatch → Account → Preferences → Bet slip, enable prefill and check your race type defaults. Opening a slip advances through a recognised Review Bet step and stops before Place Bet or Confirm Bet. Some sites go straight to Place Bet. On Topbet, Betfred South Africa, Hollywoodbets, Lucky Fish, World Sports Betting, LiveScore Bet and Virgin Bet, that one press places the bet.
+Sign in at the bookmaker first. In Betwatch → Account → [Betslip prefill](https://beta.betwatch.com/account/betslip), enable prefill and check your stake for each race type. Opening a slip advances through a recognised Review Bet step and stops before Place Bet or Confirm Bet. Some sites go straight to Place Bet. On Topbet, Betfred South Africa, Hollywoodbets, Lucky Fish, World Sports Betting, LiveScore Bet and Virgin Bet, that one press places the bet.
 
 Optional: enable **Auto-confirm bets in this browser**. This applies to both price clicks with quick fill and Open betslip in price history, for this user and browser only. Companion then presses Place Bet and the Confirm Bet or Submit that follows, on every supported bookmaker. Check the bookmaker for a receipt before trying again.
 
