@@ -86,5 +86,6 @@ export async function sportsbetAdapter(request: BetRequest): Promise<BetslipResu
       click(await waitForSelector(`[data-automation-id="keypad-button-${key}"]`));
     }
   }
-  return { runnerName: readRunnerName(runnerName.textContent), price: readPrice(price.textContent) };
+  // Sportsbet follows the name with barrier or country suffixes: "(Sr4)", "(NZ)", "(2)".
+  return { runnerName: readRunnerName(runnerName.querySelector('span')?.textContent ?? runnerName.textContent), price: readPrice(price.textContent) };
 }

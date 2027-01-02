@@ -40,6 +40,16 @@ describe('sportsbetAdapter', () => {
     expect(document.activeElement).not.toBe(final);
   });
 
+  it.each(['(NZ)', '(Sr4)', '(2)'])('ignores the runner suffix %s when reading the name', async (suffix) => {
+    const { stake } = fixture();
+    const name = document.querySelector('[data-automation-id="racecard-outcome-name"]')!;
+    name.innerHTML = `<span>7. Example Runner</span><span>&nbsp;${suffix}</span>`;
+    document.querySelector('#win')!.textContent = '2.1';
+    const found = await sportsbetAdapter({ selectionNumber: 7, stake: 5, betType: 'WIN' });
+    expect(stake.value).toBe('5');
+    expect(found).toEqual({ runnerName: 'Example Runner', price: 2.1 });
+  });
+
   it('selects PLACE and focuses an empty stake input for $0', async () => {
     const { stake, final } = fixture();
     const place = document.querySelector<HTMLButtonElement>('#place')!;
