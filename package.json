@@ -3,7 +3,7 @@
   "description": "Betwatch betslip prefill and opt-in auto-confirmation.",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
-  "version": "0.6.3",
+  "version": "0.6.4",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "engines": {
